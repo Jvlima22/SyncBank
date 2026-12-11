@@ -90,12 +90,13 @@ const Settings = () => {
 
     try {
       // Upload para o storage (bucket avatars)
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const fileExt = (file.name.split(".").pop() || "png").toLowerCase();
+      // Pasta do próprio usuário (exigido pelas regras do bucket)
+      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
 
       if (uploadError) throw uploadError;
 
@@ -115,7 +116,7 @@ const Settings = () => {
       refetch();
     } catch (error: any) {
       console.error("Erro ao fazer upload:", error);
-      toast.error("Erro ao atualizar foto de perfil");
+      toast.error(`Erro ao atualizar foto de perfil${error?.message ? `: ${error.message}` : ""}`);
     } finally {
       setUploadingAvatar(false);
     }

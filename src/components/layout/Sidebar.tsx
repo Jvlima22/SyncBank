@@ -124,7 +124,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
   const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 
   const content = (mini: boolean) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div className={cn("flex h-[72px] items-center px-5", mini ? "justify-center px-0" : "justify-between")}>
         <Logo collapsed={mini} />
         <button
@@ -139,7 +139,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         </button>
       </div>
 
-      <nav className={cn("flex-1 space-y-7 overflow-y-auto py-4", mini ? "px-3" : "px-4")}>
+      <nav className={cn("min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain py-4 [-webkit-overflow-scrolling:touch] touch-pan-y", mini ? "px-3" : "px-4")}>
         <NavGroup title="Menu principal" items={mainItems} collapsed={mini} onNavigate={onMobileClose} />
         <NavGroup title="Ajustes" items={settingItems} collapsed={mini} onNavigate={onMobileClose} />
       </nav>
@@ -219,7 +219,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       />
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] border-r border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 lg:hidden",
+          "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(18rem,85vw)] flex-col border-r border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 lg:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >

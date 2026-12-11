@@ -1,23 +1,47 @@
 name: Keep Supabase Alive
 
+# O plano grátis do Supabase pausa o projeto após ~7 dias sem uso.
+# Este job faz uma escrita mínima todo dia para mantê-lo ativo.
 on:
   schedule:
-    - cron: '0 10 * * *'     # Executa todo dia às 10h da manhã (UTC)
-  workflow_dispatch:         # Permite rodar manualmente para testar
+    - cron: "0 10 * * *" # todo dia às 10h UTC (7h de Brasília)
+  workflow_dispatch: {} # permite rodar manualmente
+
+permissions:
+  contents: read
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://svpdrdiynveiykcfkaaf.supabase.co # URL pública (já está no app)
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
-      - name: Insert keep-alive record
+      - name: Check secret
         run: |
-          curl -X POST 'https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co/rest/v1/keep_alive_logs' \
-            -H 'apikey: ${{ secrets.SUPABASE_ANON_KEY }}' \
-            -H 'Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}' \
-            -H 'Content-Type: application/json' \
-            -d '{
-              "status": "keep-alive",
-              "source": "github-actions",
-              "timestamp": "'$(date -u +"%Y-%m-%dT%H:%M:%SZ")'"
-            }'
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secret SUPABASE_ANON_KEY não está configurado no repositório."
+            exit 1
+          fi
+
+      - name: Insert keep-alive record (com 3 tentativas)
+        run: |
+          for i in 1 2 3; do
+            status=$(curl -sS -o response.txt -w "%{http_code}" -X POST \
+              "$SUPABASE_URL/rest/v1/keep_alive_logs" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: return=minimal" \
+              -d "{\"status\":\"keep-alive\",\"source\":\"github-actions\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}") || status=000
+            echo "Tentativa $i: HTTP $status"
+            if [ "$status" = "201" ] || [ "$status" = "204" ]; then
+              echo "Supabase ativo ✔"
+              exit 0
+            fi
+            cat response.txt || true
+            sleep 20
+          done
+          echo "::error::Não foi possível registrar o keep-alive (HTTP $status). O projeto pode estar pausado: reative no painel do Supabase."
+          exit 1
